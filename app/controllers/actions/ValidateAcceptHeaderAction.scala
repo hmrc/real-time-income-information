@@ -31,18 +31,22 @@ class ValidateAcceptHeaderAction @Inject() (implicit
 ) extends HeaderValidator {
 
   private val matchHeader: String => Option[Match] =
-    new Regex("""^application/vnd[.]{1}hmrc[.]{1}(.*?)[+]{1}(.*)$""", "version", "contenttype").findFirstMatchIn(_)
+    new Regex("""^application/vnd[.]{1}hmrc[.]{1}([\d.]*)""", "version").findFirstMatchIn(_)
 
-  private val validateVersion: String => Boolean     = v => v == "1.0"
-  private val validateContentType: String => Boolean = _ == "json"
+  private val validateVersion: String => Boolean = v => v == "1.0" || v == "2.0"
 
+  // If version present then check it is a valid version. If no version then assume 1.0.
   private val acceptHeaderValidationRules: Option[String] => Boolean =
-    _.flatMap(a =>
-      matchHeader(a).map(res => validateContentType(res.group("contenttype")) && validateVersion(res.group("version")))
-    ).getOrElse(false)
+    _.exists { acceptHeader =>
+      matchHeader(acceptHeader) match {
+        case Some(res) => validateVersion(res.group("version"))
+        case _         => true
+      }
+    }
 
   def apply(): ActionFilter[AuthenticatedRequest] =
     new ActionFilter[AuthenticatedRequest] {
+
       def filter[A](request: AuthenticatedRequest[A]): Future[Option[Result]] =
         Future.successful {
           if (acceptHeaderValidationRules(request.headers.get("Accept")))

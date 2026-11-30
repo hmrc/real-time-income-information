@@ -16,7 +16,7 @@
 
 package controllers.main
 
-import controllers.actions.{AuthAction, ValidateCorrelationId}
+import controllers.actions.{AuthAction, ValidateAcceptHeaderAction, ValidateCorrelationId}
 import controllers.main.RealTimeIncomeInformationController
 import models.*
 import org.apache.pekko.stream.Materializer
@@ -52,7 +52,7 @@ class RealTimeIncomeInformationControllerSpec
   val mockAuditService: AuditService = mock[AuditService]
   val mockRequestDetailsService: RequestDetailsService = mock[RequestDetailsService]
   implicit val mat: Materializer = app.materializer
-
+  
   override def fakeApplication(): Application =
     new GuiceApplicationBuilder()
       .overrides(
@@ -61,6 +61,7 @@ class RealTimeIncomeInformationControllerSpec
         bind[AuthAction].to[FakeAuthAction],
         bind[RequestDetailsService].toInstance(mockRequestDetailsService),
         bind[ValidateCorrelationId].to[FakeValidateCorrelationId],
+        bind[ValidateAcceptHeaderAction].to[FakeValidateAcceptHeaderAction]
       ).configure(
       "api.serviceName" -> Seq("serviceName")
     )

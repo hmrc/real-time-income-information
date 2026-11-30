@@ -74,7 +74,8 @@ class RealTimeIncomeInformationControllerISpec extends IntegrationBaseSpec with 
         method = POST,
         uri = s"/individuals/$correlationId/income",
         headers = FakeHeaders(Seq(
-          "Authorization" -> "Bearer bearer-token"
+          "Authorization" -> "Bearer bearer-token",
+          "Accept" -> "application/vnd.hmrc.2.0+json"
         )),
         body = requestDetails
       )
@@ -104,7 +105,8 @@ class RealTimeIncomeInformationControllerISpec extends IntegrationBaseSpec with 
           method = POST,
           uri = s"/individuals/$correlationId/income",
           headers = FakeHeaders(Seq(
-            "Authorization" -> "Bearer bearer-token"
+            "Authorization" -> "Bearer bearer-token",
+            "Accept" -> "application/vnd.hmrc.2.0+json"
           )),
           body = requestDetails
         )
@@ -131,7 +133,8 @@ class RealTimeIncomeInformationControllerISpec extends IntegrationBaseSpec with 
           method = POST,
           uri = s"/individuals/$correlationId/income",
           headers = FakeHeaders(Seq(
-            "Authorization" -> "Bearer bearer-token"
+            "Authorization" -> "Bearer bearer-token",
+            "Accept" -> "application/vnd.hmrc.2.0+json"
           )),
           body = requestDetails
         )
@@ -158,7 +161,8 @@ class RealTimeIncomeInformationControllerISpec extends IntegrationBaseSpec with 
           method = POST,
           uri = s"/individuals/$correlationId/income",
           headers = FakeHeaders(Seq(
-            "Authorization" -> "Bearer bearer-token"
+            "Authorization" -> "Bearer bearer-token",
+            "Accept" -> "application/vnd.hmrc.2.0+json"
           )),
           body = requestDetails
         )
@@ -189,7 +193,8 @@ class RealTimeIncomeInformationControllerISpec extends IntegrationBaseSpec with 
           method = POST,
           uri = s"/individuals/$correlationId/income",
           headers = FakeHeaders(Seq(
-            "Authorization" -> "Bearer bearer-token"
+            "Authorization" -> "Bearer bearer-token",
+            "Accept" -> "application/vnd.hmrc.2.0+json"
           )),
           body = requestDetails
         )

@@ -91,7 +91,8 @@ class TimeoutsISpec extends IntegrationBaseSpec with GuiceOneAppPerSuite with Wi
         uri = s"/individuals/$correlationId/income",
         headers = FakeHeaders(
           Seq(
-            "Authorization" -> "Bearer bearer-token"
+            "Authorization" -> "Bearer bearer-token",
+            "Accept" -> "application/vnd.hmrc.2.0+json"
           )
         ),
         body = requestDetails
