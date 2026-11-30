@@ -899,6 +899,7 @@ components:
       title: Code
       enum:
         - INVALID_CORRELATIONID
+        - ACCEPT_HEADER_INVALID
         - INVALID_PAYLOAD
         - INVALID_DATE_RANGE
         - INVALID_DATES_EQUAL
