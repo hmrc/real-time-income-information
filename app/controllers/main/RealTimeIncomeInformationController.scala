@@ -17,8 +17,7 @@
 package controllers.main
 
 import com.google.inject.{Inject, Singleton}
-import controllers.HeaderValidator
-import controllers.actions.{AuthAction, AuthenticatedRequest, ValidateCorrelationId}
+import controllers.actions.{AuthAction, AuthenticatedRequest, ValidateAcceptHeaderAction, ValidateCorrelationId}
 import models.*
 import play.api.Logger
 import play.api.libs.json.*
@@ -29,8 +28,6 @@ import utils.Constants.*
 
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.control.NonFatal
-import scala.util.matching.Regex
-import scala.util.matching.Regex.Match
 import scala.util.{Failure, Success, Try}
 
 @Singleton
@@ -40,11 +37,11 @@ class RealTimeIncomeInformationController @Inject() (
     auth: AuthAction,
     validateCorrelationId: ValidateCorrelationId,
     requestDetailsService: RequestDetailsService,
-    cc: ControllerComponents
+    cc: ControllerComponents,
+    validateAcceptHeaderAction: ValidateAcceptHeaderAction
 )(implicit
     ec: ExecutionContext
-) extends BackendController(cc)
-    with HeaderValidator {
+) extends BackendController(cc) {
 
   private val logger: Logger = Logger(this.getClass)
 
@@ -95,21 +92,8 @@ class RealTimeIncomeInformationController @Inject() (
       : Either[DesSingleFailureResponse, RequestDetails] => (RequestDetails => Future[Result]) => Future[Result] =
     either => func => either.fold(singleFailure => Future.successful(BadRequest(Json.toJson(singleFailure))), func)
 
-  val matchHeader: String => Option[Match] =
-    new Regex("""^application/vnd[.]{1}hmrc[.]{1}(.*?)[+]{1}(.*)$""", "version", "contenttype").findFirstMatchIn(_)
-
-  val validateVersion: String => Boolean     = _ == "1.0"
-  val validateContentType: String => Boolean = _ == "json"
-
-  val acceptHeaderValidationRules: Option[String] => Boolean =
-    _.flatMap(a =>
-      matchHeader(a).map(res => validateContentType(res.group("contenttype")) && validateVersion(res.group("version")))
-    ).getOrElse(false)
-
-  protected val validateAcceptHeader: ActionFilter[AuthenticatedRequest] = validateAccept(acceptHeaderValidationRules)
-
   private def authenticateAndValidate(id: String): ActionBuilder[AuthenticatedRequest, AnyContent] =
-    auth andThen validateCorrelationId(id) andThen validateAcceptHeader
+    auth andThen validateCorrelationId(id) andThen validateAcceptHeaderAction()
 
   private def failureResponseToResult(response: DesSingleFailureResponse): Result =
     Map(

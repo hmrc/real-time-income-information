@@ -16,12 +16,8 @@
 
 package controllers
 
-import controllers.actions.AuthenticatedRequest
-import play.api.libs.json.Json
 import play.api.mvc.*
-import utils.Constants.responseNotAcceptable
 
-import scala.concurrent.{ExecutionContext, Future}
 import scala.util.matching.Regex
 import scala.util.matching.Regex.Match
 
@@ -44,22 +40,5 @@ trait HeaderValidator extends Results {
       version     = res.group("version")
       if validateContentType(contentType) && validateVersion(allowed, version)
     } yield version
-
-  def validateAccept(rules: Option[String] => Boolean)(implicit
-      ec: ExecutionContext
-  ): ActionFilter[AuthenticatedRequest] =
-    new ActionFilter[AuthenticatedRequest] {
-
-      def filter[A](request: AuthenticatedRequest[A]): Future[Option[Result]] =
-        Future.successful {
-          if (rules(request.headers.get("Accept"))) {
-            None
-          } else {
-            Some(NotAcceptable(Json.toJson(responseNotAcceptable)))
-          }
-        }
-
-      override protected def executionContext: ExecutionContext = ec
-    }
 
 }
