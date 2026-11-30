@@ -261,6 +261,20 @@ paths:
                   value:
                     code: NOT_FOUND_NINO
                     reason: The remote endpoint has indicated that the Nino cannot be found.
+        '406':
+          description: Accept header contains invalid content type
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/failureResponseElement'
+                  - $ref: '#/components/schemas/failureResponseArray'
+              examples:
+                INVALID_CONTENT_TYPE:
+                  value:
+                    errors:
+                      - code: ACCEPT_HEADER_INVALID
+                        message: "The accept header is missing or invalid"                    
         '500':
           description: 'Server Error'
           headers: {}
