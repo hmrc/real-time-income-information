@@ -128,6 +128,45 @@ class RealTimeIncomeInformationControllerSpec
         verify(mockAuditService, times(1)).rtiiAudit(meq(correlationId), meq(requestDetails))(using any())
       }
 
+      "Returns OK when the service returns a successfully filtered response for v1.0 but niLetter is not present" in {
+        val values = Json.toJson(
+          Map(
+            "surname" -> "Surname",
+            "nationalInsuranceNumber" -> nino
+          )
+        )
+        val expectedDesResponse = DesFilteredSuccessResponse(63, List(values))
+        when(mockRequestDetailsService.validateDates(requestDetails)).thenReturn(Right(requestDetails))
+        when(mockRequestDetailsService.processServiceName(requestDetails)).thenReturn(Right(requestDetails))
+        when(mockRequestDetailsService.processFilterFields(any())(using any())).thenReturn(Right(requestDetails))
+        when(mockAuditService.rtiiAudit(meq(correlationId), meq(requestDetails))(using any()))
+          .thenReturn(Future.successful(AuditResult.Success))
+        when(mockRtiiService.retrieveCitizenIncome(meq(requestDetails))(using any()))
+          .thenReturn(Future.successful(expectedDesResponse))
+
+        val result: Future[Result] = controller.preSchemaValidation(correlationId)(fakeRequestV1(modifiedExampleDwpRequest(nino)))
+        status(result) mustBe OK
+      }
+      "Returns OK when the service returns a successfully filtered response for v1.0 but niLetter is present and length 1" in {
+        val values = Json.toJson(
+          Map(
+            "surname" -> "Surname",
+            "nationalInsuranceNumber" -> nino,
+            "niLetter" -> "A"
+          )
+        )
+        val expectedDesResponse = DesFilteredSuccessResponse(63, List(values))
+        when(mockRequestDetailsService.validateDates(requestDetails)).thenReturn(Right(requestDetails))
+        when(mockRequestDetailsService.processServiceName(requestDetails)).thenReturn(Right(requestDetails))
+        when(mockRequestDetailsService.processFilterFields(any())(using any())).thenReturn(Right(requestDetails))
+        when(mockAuditService.rtiiAudit(meq(correlationId), meq(requestDetails))(using any()))
+          .thenReturn(Future.successful(AuditResult.Success))
+        when(mockRtiiService.retrieveCitizenIncome(meq(requestDetails))(using any()))
+          .thenReturn(Future.successful(expectedDesResponse))
+
+        val result: Future[Result] = controller.preSchemaValidation(correlationId)(fakeRequestV1(modifiedExampleDwpRequest(nino)))
+        status(result) mustBe OK
+      }
 
       "the service returns a successful when match pattern is 0 and None is returned" in {
         val expectedDesResponse = DesSuccessResponse(0, None)
@@ -212,6 +251,7 @@ class RealTimeIncomeInformationControllerSpec
 
         contentAsJson(result) mustBe expJson
       }
+
 
       "Unable to parse json" in {
         val jsonInput: JsValue = JsObject.empty
