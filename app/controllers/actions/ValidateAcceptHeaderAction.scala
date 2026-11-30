@@ -17,9 +17,9 @@
 package controllers.actions
 
 import com.google.inject.Inject
-import controllers.HeaderValidator
 import play.api.libs.json.Json
 import play.api.mvc.*
+import play.api.mvc.Results.NotAcceptable
 import utils.Constants.responseNotAcceptable
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -28,7 +28,7 @@ import scala.util.matching.Regex.Match
 
 class ValidateAcceptHeaderAction @Inject() (implicit
     ec: ExecutionContext
-) extends HeaderValidator {
+) {
 
   def extractVersionFromHeader(acceptHeader: Option[String]): Option[String] =
     acceptHeader.flatMap { ah =>
