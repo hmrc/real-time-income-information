@@ -78,7 +78,24 @@ class RealTimeIncomeInformationControllerSpec
     FakeRequest(
       method = "POST",
       uri = "",
-      headers = FakeHeaders(Seq("Content-type" -> "application/json")),
+      headers = FakeHeaders(
+        Seq(
+          "Content-type" -> "application/json",
+          "Accept" -> "application/vnd.hmrc.2.0+json"
+          )
+        ),
+      body = jsonBody
+    )
+  def fakeRequestV1(jsonBody: JsValue): FakeRequest[JsValue] =
+    FakeRequest(
+      method = "POST",
+      uri = "",
+      headers = FakeHeaders(
+        Seq(
+          "Content-type" -> "application/json",
+          "Accept" -> "application/vnd.hmrc.1.0+json"
+          )
+        ),
       body = jsonBody
     )
 
@@ -110,6 +127,7 @@ class RealTimeIncomeInformationControllerSpec
 
         verify(mockAuditService, times(1)).rtiiAudit(meq(correlationId), meq(requestDetails))(using any())
       }
+
 
       "the service returns a successful when match pattern is 0 and None is returned" in {
         val expectedDesResponse = DesSuccessResponse(0, None)
@@ -168,6 +186,31 @@ class RealTimeIncomeInformationControllerSpec
                 contentAsJson(result) mustBe Json.toJson(failureResponse)
             }
           }
+      }
+
+      "Returns a BAD REQUEST when the service returns a successfully filtered response for v1.0 but niLetter is 2 chars" in {
+        val values = Json.toJson(
+          Map(
+            "surname" -> "Surname",
+            "nationalInsuranceNumber" -> nino,
+            "niLetter" -> "AA"
+          )
+        )
+        val expectedDesResponse = DesFilteredSuccessResponse(63, List(values))
+        when(mockRequestDetailsService.validateDates(requestDetails)).thenReturn(Right(requestDetails))
+        when(mockRequestDetailsService.processServiceName(requestDetails)).thenReturn(Right(requestDetails))
+        when(mockRequestDetailsService.processFilterFields(any())(using any())).thenReturn(Right(requestDetails))
+        when(mockAuditService.rtiiAudit(meq(correlationId), meq(requestDetails))(using any()))
+          .thenReturn(Future.successful(AuditResult.Success))
+        when(mockRtiiService.retrieveCitizenIncome(meq(requestDetails))(using any()))
+          .thenReturn(Future.successful(expectedDesResponse))
+
+        val result: Future[Result] = controller.preSchemaValidation(correlationId)(fakeRequestV1(modifiedExampleDwpRequest(nino)))
+        status(result) mustBe BAD_REQUEST
+
+        val expJson = Json.toJson(DesSingleFailureResponse("INVALID_VERSION", "Please upgrade to version 2.0"))
+
+        contentAsJson(result) mustBe expJson
       }
 
       "Unable to parse json" in {

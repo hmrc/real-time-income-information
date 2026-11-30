@@ -51,7 +51,21 @@ class RealTimeIncomeInformationController @Inject() (
         requestDetails =>
           auditService.rtiiAudit(correlationId, requestDetails)
           rtiiService.retrieveCitizenIncome(requestDetails) map {
-            case filteredResponse: DesFilteredSuccessResponse        => Ok(Json.toJson(filteredResponse))
+            case filteredResponse: DesFilteredSuccessResponse =>
+              val validatedResult: Option[Result] =
+                validateAcceptHeaderAction.extractVersionFromHeader(request.headers.get("Accept")) match {
+                  case Some("2.0") => None
+                  case _ =>
+                    val isInvalidNiLetter = filteredResponse.taxYears.exists(item =>
+                      (item \ "niLetter").validate[String].asOpt.exists(_.length == 2))
+                    if (isInvalidNiLetter)
+                      val err = DesSingleFailureResponse(errorCodeInvalidVersion, "Please upgrade to version 2.0")
+                      Some(BadRequest(Json.toJson(err)))
+                    else {
+                      None
+                    }
+                }
+              validatedResult.fold(Ok(Json.toJson(filteredResponse)))(identity)
             case noMatchResponse: DesSuccessResponse                 => Ok(Json.toJson(noMatchResponse))
             case singleFailureResponse: DesSingleFailureResponse     => failureResponseToResult(singleFailureResponse)
             case multipleFailureResponse: DesMultipleFailureResponse => BadRequest(Json.toJson(multipleFailureResponse))
@@ -102,6 +116,7 @@ class RealTimeIncomeInformationController @Inject() (
       errorCodeNotFound           -> NotFound(Json.toJson(response)),
       errorCodeServiceUnavailable -> ServiceUnavailable(Json.toJson(response)),
       errorCodeInvalidCorrelation -> BadRequest(Json.toJson(response)),
+      errorCodeInvalidVersion     -> BadRequest(Json.toJson(response)),
       errorCodeInvalidDateRange   -> BadRequest(Json.toJson(response)),
       errorCodeInvalidDatesEqual  -> BadRequest(Json.toJson(response)),
       errorCodeInvalidPayload     -> BadRequest(Json.toJson(response))

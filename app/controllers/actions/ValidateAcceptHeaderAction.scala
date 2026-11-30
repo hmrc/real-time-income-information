@@ -30,6 +30,11 @@ class ValidateAcceptHeaderAction @Inject() (implicit
     ec: ExecutionContext
 ) extends HeaderValidator {
 
+  def extractVersionFromHeader(acceptHeader: Option[String]): Option[String] =
+    acceptHeader.flatMap { ah =>
+      matchHeader(ah).map(_.group("version"))
+    }
+
   private val matchHeader: String => Option[Match] =
     new Regex("""^application/vnd[.]{1}hmrc[.]{1}([\d.]*)""", "version").findFirstMatchIn(_)
 
