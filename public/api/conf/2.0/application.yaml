@@ -28,6 +28,7 @@ paths:
           schema:
             pattern: ^[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}$
             type: string
+        - $ref: '#/components/parameters/acceptHeader'            
       requestBody:
         description: 'Request Body'
         content:
@@ -321,6 +322,17 @@ paths:
         - User-Restricted:
             - write:real-time-income-information
 components:
+  parameters:
+    acceptHeader:
+      name: Accept
+      in: header
+      style: simple
+      description: Specifies the response format and the [version](/api-documentation/docs/reference-guide#versioning) of the API to be used.
+      schema:
+        type: string
+        enum:
+          - application/vnd.hmrc.2.0+json
+      required: true
   securitySchemes:
     User-Restricted:
       type: oauth2
