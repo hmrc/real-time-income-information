@@ -17,7 +17,7 @@
 package controllers.main
 
 import com.google.inject.{Inject, Singleton}
-import controllers.actions.{AuthAction, AuthenticatedRequest, ValidateCorrelationId}
+import controllers.actions.{AuthAction, AuthenticatedRequest, ValidateAcceptHeaderAction, ValidateCorrelationId}
 import models.*
 import play.api.Logger
 import play.api.libs.json.*
@@ -37,7 +37,8 @@ class RealTimeIncomeInformationController @Inject() (
     auth: AuthAction,
     validateCorrelationId: ValidateCorrelationId,
     requestDetailsService: RequestDetailsService,
-    cc: ControllerComponents
+    cc: ControllerComponents,
+    validateAcceptHeaderAction: ValidateAcceptHeaderAction
 )(implicit
     ec: ExecutionContext
 ) extends BackendController(cc) {
@@ -50,7 +51,21 @@ class RealTimeIncomeInformationController @Inject() (
         requestDetails =>
           auditService.rtiiAudit(correlationId, requestDetails)
           rtiiService.retrieveCitizenIncome(requestDetails) map {
-            case filteredResponse: DesFilteredSuccessResponse        => Ok(Json.toJson(filteredResponse))
+            case filteredResponse: DesFilteredSuccessResponse =>
+              val validatedResult: Option[Result] =
+                validateAcceptHeaderAction.extractVersionFromHeader(request.headers.get("Accept")) match {
+                  case Some("2.0") => None
+                  case _ =>
+                    val isInvalidNiLetter = filteredResponse.taxYears.exists(item =>
+                      (item \ "niLetter").validate[String].asOpt.exists(_.length == 2))
+                    if (isInvalidNiLetter)
+                      val err = DesSingleFailureResponse(errorCodeInvalidVersion, "Please upgrade to version 2.0")
+                      Some(BadRequest(Json.toJson(err)))
+                    else {
+                      None
+                    }
+                }
+              validatedResult.fold(Ok(Json.toJson(filteredResponse)))(identity)
             case noMatchResponse: DesSuccessResponse                 => Ok(Json.toJson(noMatchResponse))
             case singleFailureResponse: DesSingleFailureResponse     => failureResponseToResult(singleFailureResponse)
             case multipleFailureResponse: DesMultipleFailureResponse => BadRequest(Json.toJson(multipleFailureResponse))
@@ -92,7 +107,7 @@ class RealTimeIncomeInformationController @Inject() (
     either => func => either.fold(singleFailure => Future.successful(BadRequest(Json.toJson(singleFailure))), func)
 
   private def authenticateAndValidate(id: String): ActionBuilder[AuthenticatedRequest, AnyContent] =
-    auth andThen validateCorrelationId(id)
+    auth andThen validateCorrelationId(id) andThen validateAcceptHeaderAction()
 
   private def failureResponseToResult(response: DesSingleFailureResponse): Result =
     Map(
@@ -101,6 +116,7 @@ class RealTimeIncomeInformationController @Inject() (
       errorCodeNotFound           -> NotFound(Json.toJson(response)),
       errorCodeServiceUnavailable -> ServiceUnavailable(Json.toJson(response)),
       errorCodeInvalidCorrelation -> BadRequest(Json.toJson(response)),
+      errorCodeInvalidVersion     -> BadRequest(Json.toJson(response)),
       errorCodeInvalidDateRange   -> BadRequest(Json.toJson(response)),
       errorCodeInvalidDatesEqual  -> BadRequest(Json.toJson(response)),
       errorCodeInvalidPayload     -> BadRequest(Json.toJson(response))
@@ -113,4 +129,5 @@ class RealTimeIncomeInformationController @Inject() (
       //$COVERAGE-ON$
       InternalServerError(Json.toJson(response))
     }(response.code)
+
 }

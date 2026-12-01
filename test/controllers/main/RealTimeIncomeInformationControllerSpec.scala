@@ -16,7 +16,7 @@
 
 package controllers.main
 
-import controllers.actions.{AuthAction, ValidateCorrelationId}
+import controllers.actions.{AuthAction, ValidateAcceptHeaderAction, ValidateCorrelationId}
 import controllers.main.RealTimeIncomeInformationController
 import models.*
 import org.apache.pekko.stream.Materializer
@@ -52,7 +52,7 @@ class RealTimeIncomeInformationControllerSpec
   val mockAuditService: AuditService = mock[AuditService]
   val mockRequestDetailsService: RequestDetailsService = mock[RequestDetailsService]
   implicit val mat: Materializer = app.materializer
-
+  
   override def fakeApplication(): Application =
     new GuiceApplicationBuilder()
       .overrides(
@@ -61,6 +61,7 @@ class RealTimeIncomeInformationControllerSpec
         bind[AuthAction].to[FakeAuthAction],
         bind[RequestDetailsService].toInstance(mockRequestDetailsService),
         bind[ValidateCorrelationId].to[FakeValidateCorrelationId],
+        bind[ValidateAcceptHeaderAction].to[FakeValidateAcceptHeaderAction]
       ).configure(
       "api.serviceName" -> Seq("serviceName")
     )
@@ -77,7 +78,24 @@ class RealTimeIncomeInformationControllerSpec
     FakeRequest(
       method = "POST",
       uri = "",
-      headers = FakeHeaders(Seq("Content-type" -> "application/json")),
+      headers = FakeHeaders(
+        Seq(
+          "Content-type" -> "application/json",
+          "Accept" -> "application/vnd.hmrc.2.0+json"
+          )
+        ),
+      body = jsonBody
+    )
+  def fakeRequestV1(jsonBody: JsValue): FakeRequest[JsValue] =
+    FakeRequest(
+      method = "POST",
+      uri = "",
+      headers = FakeHeaders(
+        Seq(
+          "Content-type" -> "application/json",
+          "Accept" -> "application/vnd.hmrc.1.0+json"
+          )
+        ),
       body = jsonBody
     )
 
@@ -108,6 +126,46 @@ class RealTimeIncomeInformationControllerSpec
         contentAsJson(result) mustBe Json.toJson(expectedDesResponse)
 
         verify(mockAuditService, times(1)).rtiiAudit(meq(correlationId), meq(requestDetails))(using any())
+      }
+
+      "Returns OK when the service returns a successfully filtered response for v1.0 but niLetter is not present" in {
+        val values = Json.toJson(
+          Map(
+            "surname" -> "Surname",
+            "nationalInsuranceNumber" -> nino
+          )
+        )
+        val expectedDesResponse = DesFilteredSuccessResponse(63, List(values))
+        when(mockRequestDetailsService.validateDates(requestDetails)).thenReturn(Right(requestDetails))
+        when(mockRequestDetailsService.processServiceName(requestDetails)).thenReturn(Right(requestDetails))
+        when(mockRequestDetailsService.processFilterFields(any())(using any())).thenReturn(Right(requestDetails))
+        when(mockAuditService.rtiiAudit(meq(correlationId), meq(requestDetails))(using any()))
+          .thenReturn(Future.successful(AuditResult.Success))
+        when(mockRtiiService.retrieveCitizenIncome(meq(requestDetails))(using any()))
+          .thenReturn(Future.successful(expectedDesResponse))
+
+        val result: Future[Result] = controller.preSchemaValidation(correlationId)(fakeRequestV1(modifiedExampleDwpRequest(nino)))
+        status(result) mustBe OK
+      }
+      "Returns OK when the service returns a successfully filtered response for v1.0 but niLetter is present and length 1" in {
+        val values = Json.toJson(
+          Map(
+            "surname" -> "Surname",
+            "nationalInsuranceNumber" -> nino,
+            "niLetter" -> "A"
+          )
+        )
+        val expectedDesResponse = DesFilteredSuccessResponse(63, List(values))
+        when(mockRequestDetailsService.validateDates(requestDetails)).thenReturn(Right(requestDetails))
+        when(mockRequestDetailsService.processServiceName(requestDetails)).thenReturn(Right(requestDetails))
+        when(mockRequestDetailsService.processFilterFields(any())(using any())).thenReturn(Right(requestDetails))
+        when(mockAuditService.rtiiAudit(meq(correlationId), meq(requestDetails))(using any()))
+          .thenReturn(Future.successful(AuditResult.Success))
+        when(mockRtiiService.retrieveCitizenIncome(meq(requestDetails))(using any()))
+          .thenReturn(Future.successful(expectedDesResponse))
+
+        val result: Future[Result] = controller.preSchemaValidation(correlationId)(fakeRequestV1(modifiedExampleDwpRequest(nino)))
+        status(result) mustBe OK
       }
 
       "the service returns a successful when match pattern is 0 and None is returned" in {
@@ -168,6 +226,32 @@ class RealTimeIncomeInformationControllerSpec
             }
           }
       }
+
+      "Returns a BAD REQUEST when the service returns a successfully filtered response for v1.0 but niLetter is 2 chars" in {
+        val values = Json.toJson(
+          Map(
+            "surname" -> "Surname",
+            "nationalInsuranceNumber" -> nino,
+            "niLetter" -> "AA"
+          )
+        )
+        val expectedDesResponse = DesFilteredSuccessResponse(63, List(values))
+        when(mockRequestDetailsService.validateDates(requestDetails)).thenReturn(Right(requestDetails))
+        when(mockRequestDetailsService.processServiceName(requestDetails)).thenReturn(Right(requestDetails))
+        when(mockRequestDetailsService.processFilterFields(any())(using any())).thenReturn(Right(requestDetails))
+        when(mockAuditService.rtiiAudit(meq(correlationId), meq(requestDetails))(using any()))
+          .thenReturn(Future.successful(AuditResult.Success))
+        when(mockRtiiService.retrieveCitizenIncome(meq(requestDetails))(using any()))
+          .thenReturn(Future.successful(expectedDesResponse))
+
+        val result: Future[Result] = controller.preSchemaValidation(correlationId)(fakeRequestV1(modifiedExampleDwpRequest(nino)))
+        status(result) mustBe BAD_REQUEST
+
+        val expJson = Json.toJson(DesSingleFailureResponse("INVALID_VERSION", "Please upgrade to version 2.0"))
+
+        contentAsJson(result) mustBe expJson
+      }
+
 
       "Unable to parse json" in {
         val jsonInput: JsValue = JsObject.empty

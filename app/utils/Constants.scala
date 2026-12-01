@@ -23,17 +23,19 @@ object Constants {
   val errorCodeNotFoundNino             = "NOT_FOUND_NINO"
   val errorCodeNotFound                 = "NOT_FOUND"
   val errorCodeInvalidCorrelation       = "INVALID_CORRELATION_ID"
+  val errorCodeInvalidVersion           = "INVALID_VERSION"
   val errorCodeInvalidDateRange         = "INVALID_DATE_RANGE"
   val errorCodeInvalidDatesEqual        = "INVALID_DATES_EQUAL"
   val errorCodeInvalidPayload           = "INVALID_PAYLOAD"
   val errorCodeServerError              = "SERVER_ERROR"
   val errorCodeServiceUnavailable       = "SERVICE_UNAVAILABLE"
+  val errorCodeAcceptHeaderInvalid      = "ACCEPT_HEADER_INVALID"
   val errorCodeForbidden                = "FORBIDDEN"
   val errorCodeNonPrivilegedApplication = "NON_PRIVILEGED_APPLICATION"
 
-  def forbiddenWithMsg(msg: String) = DesSingleFailureResponse(errorCodeForbidden, msg)
+  def forbiddenWithMsg(msg: String)      = DesSingleFailureResponse(errorCodeForbidden, msg)
   def invalidPayloadWithMsg(msg: String) = DesSingleFailureResponse(errorCodeInvalidPayload, msg)
-  
+
   val responseNonPrivilegedApplication: DesSingleFailureResponse =
     DesSingleFailureResponse(
       errorCodeNonPrivilegedApplication,
@@ -66,5 +68,8 @@ object Constants {
 
   val responseServiceUnavailable: DesSingleFailureResponse =
     DesSingleFailureResponse(errorCodeServiceUnavailable, "Dependent systems are currently not responding.")
+
+  val responseNotAcceptable: DesSingleFailureResponse =
+    DesSingleFailureResponse(errorCodeAcceptHeaderInvalid, "The accept header is missing or invalid")
 
 }

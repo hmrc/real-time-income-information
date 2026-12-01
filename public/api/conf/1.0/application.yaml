@@ -212,6 +212,11 @@ paths:
                   value:
                     code: INVALID_PAYLOAD
                     reason: Submission has not passed validation. Invalid Payload.
+                invalidVersion:
+                  description: Invalid version
+                  value:
+                    code: INVALID_VERSION
+                    reason: Please upgrade to version 2.0.
                 multipleErrors:
                   description: Multiple Errors
                   value:
@@ -730,7 +735,7 @@ components:
           minimum: 0
           type: number
         niLetter:
-          pattern: ^[A-Z]{1,2}$
+          pattern: ^[ABCDEGHIJKLMNOPQRTVWXYZ]$
           type: string
           description: NI Letter
         directorsNIC:
@@ -887,6 +892,7 @@ components:
         - INVALID_CORRELATIONID
         - INVALID_PAYLOAD
         - INVALID_DATE_RANGE
+        - INVALID_VERSION
         - INVALID_DATES_EQUAL
         - NON_PRIVILEGED_APPLICATION
         - NOT_FOUND_NINO
