@@ -79,7 +79,7 @@ class RealTimeIncomeInformationService @Inject() (RTIConnector: RTIConnector,
       Json.toJson(keys.flatMap(key => taxYear.transform((__ \\ key).json.pick[JsValue]).asOpt.map(key -> _)).toMap)
     }
     if(transformedTaxYears.isEmpty)
-      RTIISuccessResponse(successResponse.matchPattern, None)
+      RTIISuccessResponse(successResponse.matchPattern, Some(List.empty))
     else
       RTIISuccessResponse(successResponse.matchPattern, Some(transformedTaxYears))
   }

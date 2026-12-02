@@ -115,7 +115,7 @@ class RealTimeIncomeInformationServiceSpec extends BaseSpec with BeforeAndAfterE
       "return an empty list" in {
         val result = service.transform(filterFields, RTIISuccessResponse(matchPatternInt, Some(List.empty)))
         result.matchPattern mustBe matchPatternInt
-        result.taxYears mustBe None
+        result.taxYears mustBe Some(List())
       }
     }
   }
@@ -151,7 +151,7 @@ class RealTimeIncomeInformationServiceSpec extends BaseSpec with BeforeAndAfterE
         val result = await(service.retrieveCitizenIncome(correlationId, requestDetails)(using hc, authenticatedRequest))
         result.isRight mustBe true
         result.toOption.get.matchPattern mustBe 0
-        result.toOption.get.taxYears mustBe None
+        result.toOption.get.taxYears mustBe Some(List())
         verify(mockRTIConnector, times(1)).retrieveCitizenIncome(meq(nino), meq(desMatchingRequest))(using any())
         verify(mockAuditService, times(1)).rtiiAudit(meq(correlationId), meq(requestDetails))(using any())
       }
