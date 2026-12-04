@@ -27,7 +27,7 @@ import scala.util.{Failure, Success, Try}
 
 class HttpClientResponse @Inject() ()(implicit ec: ExecutionContext) extends Logging {
   private val logErrorResponses: PartialFunction[Try[Either[UpstreamErrorResponse, RTIISuccessResponse]], Unit] = {
-    case Success(Left(r))           => logger.warn(s"Response of ${r.statusCode} returned", r)
+    case Success(Left(r)) => logger.warn(s"Response of ${r.statusCode} returned")
     case Failure(ex: HttpException) => logger.warn(s"HttpException thrown: ${ex.message}", ex)
   }
 
