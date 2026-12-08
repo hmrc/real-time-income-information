@@ -36,17 +36,18 @@ import uk.gov.hmrc.play.audit.http.connector.AuditResult
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.Future
 
-class RealTimeIncomeInformationServiceSpec extends BaseSpec with BeforeAndAfterEach{
+class RealTimeIncomeInformationServiceSpec extends BaseSpec with BeforeAndAfterEach {
 
   implicit val hc: HeaderCarrier                = HeaderCarrier()
   val mockRTIConnector: RTIConnector            = mock[RTIConnector]
-  val mockAuditService: AuditService  = mock[AuditService]
-  val mockAPIConfig: APIConfig = mock[APIConfig]
-  val service: RealTimeIncomeInformationService = new RealTimeIncomeInformationService(mockRTIConnector, mockAuditService, mockAPIConfig)
+  val mockAuditService: AuditService            = mock[AuditService]
+  val mockAPIConfig: APIConfig                  = mock[APIConfig]
+  val service: RealTimeIncomeInformationService =
+    new RealTimeIncomeInformationService(mockRTIConnector, mockAuditService, mockAPIConfig)
 
-  val correlationId: String                     = generateUUId
-  val nino: String                              = generateNino
-  val taxYear: JsValue                          = Json.parse(s"""
+  val correlationId: String          = generateUUId
+  val nino: String                   = generateNino
+  val taxYear: JsValue               = Json.parse(s"""
                                        |    {
                                        |      "taxYear": "16-17",
                                        |      "taxYearIndicator": "P",
@@ -74,18 +75,19 @@ class RealTimeIncomeInformationServiceSpec extends BaseSpec with BeforeAndAfterE
                                        |      "apiAvailableTimestamp": "2018-04-16T09:23:55Z"
                                        |    }
     """.stripMargin)
-  val filteredTaxYearJson: JsValue = Json.parse(s"""
+  val filteredTaxYearJson: JsValue   = Json.parse(s"""
                                                    |{
                                                    |"taxablePayInPeriod": 999999.99,
                                                    |"nationalInsuranceNumber":"$nino"
                                                    |}
     """.stripMargin)
-  val filterFields: List[String] = List("taxablePayInPeriod", "nationalInsuranceNumber")
+  val filterFields: List[String]     = List("taxablePayInPeriod", "nationalInsuranceNumber")
   val requestDetails: RequestDetails =
     RequestDetails(nino, "service", "2016-12-31", "2017-12-31", "Smith", None, None, None, None, None, filterFields)
-  val matchPatternInt = 63
-  val desMatchingRequest = DownstreamRequest(requestDetails)
-  val authenticatedRequest = AuthenticatedRequest(FakeRequest(), Enrolments(Set(Enrolment("filter:real-time-income-information-sg"))))
+  val matchPatternInt                = 63
+  val desMatchingRequest             = DownstreamRequest(requestDetails)
+  val authenticatedRequest           =
+    AuthenticatedRequest(FakeRequest(), Enrolments(Set(Enrolment("filter:real-time-income-information-sg"))))
 
   override def beforeEach(): Unit = {
     super.beforeEach()
@@ -94,7 +96,7 @@ class RealTimeIncomeInformationServiceSpec extends BaseSpec with BeforeAndAfterE
   }
 
   "transform" when {
-    "a single tax year is given" must {
+    "a single tax year is given"   must {
       List(filterFields, "paymentNoLongerValid" :: filterFields).foreach { filterFields =>
         s"return available values when requesting filter fields ${filterFields.mkString(", ")}" in {
           val result = service.transform(filterFields, RTIISuccessResponse(matchPatternInt, Some(List(taxYear))))
@@ -111,7 +113,7 @@ class RealTimeIncomeInformationServiceSpec extends BaseSpec with BeforeAndAfterE
 
       }
     }
-    "no tax year is given" must {
+    "no tax year is given"         must {
       "return an empty list" in {
         val result = service.transform(filterFields, RTIISuccessResponse(matchPatternInt, Some(List.empty)))
         result.matchPattern mustBe matchPatternInt
@@ -121,7 +123,7 @@ class RealTimeIncomeInformationServiceSpec extends BaseSpec with BeforeAndAfterE
   }
 
   "retrieveCitizenIncome" when {
-    "given a success response with a tax year" must {
+    "given a success response with a tax year"       must {
       "retrieve and filter data to return as a filtered success response" in {
         when(mockRTIConnector.retrieveCitizenIncome(meq(nino), meq(desMatchingRequest))(using any()))
           .thenReturn(Future.successful(Right(RTIISuccessResponse(63, Some(List(taxYear))))))
@@ -158,11 +160,13 @@ class RealTimeIncomeInformationServiceSpec extends BaseSpec with BeforeAndAfterE
     }
     "given a DES failure response return an appropriate error message" in {
       when(mockRTIConnector.retrieveCitizenIncome(meq(nino), meq(desMatchingRequest))(using any())).thenReturn(
-        Future.successful(Left[UpstreamErrorResponse, RTIISuccessResponse](UpstreamErrorResponse("Not found", NOT_FOUND)))
+        Future.successful(
+          Left[UpstreamErrorResponse, RTIISuccessResponse](UpstreamErrorResponse("Not found", NOT_FOUND))
         )
+      )
       when(mockAuditService.rtiiAudit(any(), any())(using any())).thenReturn(Future.successful(AuditResult.Success))
 
-      val result = await(service.retrieveCitizenIncome(correlationId, requestDetails)(using hc, authenticatedRequest))
+      val result      = await(service.retrieveCitizenIncome(correlationId, requestDetails)(using hc, authenticatedRequest))
       verify(mockAuditService, times(1)).rtiiAudit(meq(correlationId), meq(requestDetails))(using any())
       result.isRight mustBe false
       val errorResult = result.swap.toOption.get
@@ -171,7 +175,7 @@ class RealTimeIncomeInformationServiceSpec extends BaseSpec with BeforeAndAfterE
   }
 
   "validateRequestDetails" when {
-    "given a valid request" must {
+    "given a valid request"                               must {
       "return an empty list" in {
         when(mockAPIConfig.serviceNames)
           .thenReturn(Set("service"))
@@ -184,20 +188,27 @@ class RealTimeIncomeInformationServiceSpec extends BaseSpec with BeforeAndAfterE
         when(mockAPIConfig.serviceNames)
           .thenReturn(Set("service"))
         val requestDetails1 = requestDetails.copy(fromDate = "2018-12-31", toDate = "2017-12-31")
-        val result = service.validateRequestDetails(requestDetails1)(using authenticatedRequest)
-        result mustBe List(ErrorResponse(INVALID_DATE_RANGE, "The remote endpoint has indicated that the date range is invalid."))
+        val result          = service.validateRequestDetails(requestDetails1)(using authenticatedRequest)
+        result mustBe List(
+          ErrorResponse(INVALID_DATE_RANGE, "The remote endpoint has indicated that the date range is invalid.")
+        )
       }
     }
-    "given a request with equal date range" must {
+    "given a request with equal date range"               must {
       "return invalid date range error" in {
         when(mockAPIConfig.serviceNames)
           .thenReturn(Set("service"))
         val requestDetails1 = requestDetails.copy(fromDate = "2018-12-31", toDate = "2018-12-31")
-        val result = service.validateRequestDetails(requestDetails1)(using authenticatedRequest)
-        result mustBe List(ErrorResponse(INVALID_DATES_EQUAL, "The remote endpoint has indicated that the from and to dates are the same."))
+        val result          = service.validateRequestDetails(requestDetails1)(using authenticatedRequest)
+        result mustBe List(
+          ErrorResponse(
+            INVALID_DATES_EQUAL,
+            "The remote endpoint has indicated that the from and to dates are the same."
+          )
+        )
       }
     }
-    "given a request with invalid field" must {
+    "given a request with invalid field"                  must {
       "return a list of all the errors" in {
         when(mockAPIConfig.serviceNames)
           .thenReturn(Set("service"))
@@ -212,9 +223,27 @@ class RealTimeIncomeInformationServiceSpec extends BaseSpec with BeforeAndAfterE
           gender = Some("x"),
           initials = Some("%££$"),
           dateOfBirth = Some("sdf"),
-          filterFields = List("surname"))
-        val result = service.validateRequestDetails(requestDetails)(using authenticatedRequest)
-        val expectedResult = List("nino", "toDate", "fromDate", "surname", "middleName", "firstName", "gender", "initials", "dateOfBirth", "serviceName", "filter-fields").map(x => ErrorResponse(INVALID_PAYLOAD, s"requirement failed: Submission has not passed validation. Invalid $x in payload."))
+          filterFields = List("surname")
+        )
+        val result         = service.validateRequestDetails(requestDetails)(using authenticatedRequest)
+        val expectedResult = List(
+          "nino",
+          "toDate",
+          "fromDate",
+          "surname",
+          "middleName",
+          "firstName",
+          "gender",
+          "initials",
+          "dateOfBirth",
+          "serviceName",
+          "filter-fields"
+        ).map(x =>
+          ErrorResponse(
+            INVALID_PAYLOAD,
+            s"requirement failed: Submission has not passed validation. Invalid $x in payload."
+          )
+        )
         result must contain theSameElementsAs expectedResult
       }
     }

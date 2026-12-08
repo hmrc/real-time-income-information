@@ -22,10 +22,10 @@ import play.api.libs.json.{Json, OFormat}
 case class ErrorResponse(code: ErrorCode, reason: String)
 
 object ErrorResponse {
-  implicit val errorResponseFormat: OFormat[ErrorResponse]                   = Json.format[ErrorResponse]
-  
+  implicit val errorResponseFormat: OFormat[ErrorResponse] = Json.format[ErrorResponse]
+
   val serviceUnavailableError = ErrorResponse(SERVICE_UNAVAILABLE, "Dependent systems are currently not responding.")
-  
+
   def invalidPayloadWithMsg(msg: String) = ErrorResponse(INVALID_PAYLOAD, msg)
-  
+
 }

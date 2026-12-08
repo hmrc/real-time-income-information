@@ -27,19 +27,19 @@ import scala.util.{Failure, Success, Try}
 
 class HttpClientResponse @Inject() ()(implicit ec: ExecutionContext) extends Logging {
   private val logErrorResponses: PartialFunction[Try[Either[UpstreamErrorResponse, RTIISuccessResponse]], Unit] = {
-    case Success(Left(r)) => logger.warn(s"Response of ${r.statusCode} returned")
+    case Success(Left(r))           => logger.warn(s"Response of ${r.statusCode} returned")
     case Failure(ex: HttpException) => logger.warn(s"HttpException thrown: ${ex.message}", ex)
   }
 
   private val recoverHttpException: PartialFunction[Throwable, Either[UpstreamErrorResponse, RTIISuccessResponse]] = {
     case e: (GatewayTimeoutException | BadGatewayException) =>
       Left(UpstreamErrorResponse(e.message, SERVICE_UNAVAILABLE))
-    case e: HttpException =>
+    case e: HttpException                                   =>
       Left(UpstreamErrorResponse(e.message, INTERNAL_SERVER_ERROR))
   }
 
   def read(
-            response: Future[Either[UpstreamErrorResponse, RTIISuccessResponse]]
-          ): Future[Either[UpstreamErrorResponse, RTIISuccessResponse]] =
+    response: Future[Either[UpstreamErrorResponse, RTIISuccessResponse]]
+  ): Future[Either[UpstreamErrorResponse, RTIISuccessResponse]] =
     response andThen logErrorResponses recover recoverHttpException
 }

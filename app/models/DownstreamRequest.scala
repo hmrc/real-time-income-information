@@ -19,19 +19,19 @@ package models
 import play.api.libs.json.{Json, OFormat}
 
 case class DownstreamRequest(
-    fromDate: String,
-    toDate: String,
-    surname: String,
-    firstName: Option[String],
-    middleName: Option[String],
-    gender: Option[String],
-    initials: Option[String],
-    dateOfBirth: Option[String]
+  fromDate: String,
+  toDate: String,
+  surname: String,
+  firstName: Option[String],
+  middleName: Option[String],
+  gender: Option[String],
+  initials: Option[String],
+  dateOfBirth: Option[String]
 )
 
 object DownstreamRequest {
   implicit val formats: OFormat[DownstreamRequest] = Json.format[DownstreamRequest]
-  
+
   def apply(r: RequestDetails): DownstreamRequest =
     DownstreamRequest(r.fromDate, r.toDate, r.surname, r.firstName, r.middleName, r.gender, r.initials, r.dateOfBirth)
 }

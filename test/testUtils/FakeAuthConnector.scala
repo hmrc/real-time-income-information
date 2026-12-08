@@ -27,8 +27,8 @@ import scala.concurrent.{ExecutionContext, Future}
 object FakeAuthConnector extends AuthConnector {
 
   override def authorise[A](predicate: Predicate, retrieval: Retrieval[A])(implicit
-      hc: HeaderCarrier,
-      ec: ExecutionContext
+    hc: HeaderCarrier,
+    ec: ExecutionContext
   ): Future[A] =
     Future.successful(JsNull.as[A](using retrieval.reads))
 

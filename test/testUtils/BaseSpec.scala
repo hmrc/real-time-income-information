@@ -34,5 +34,5 @@ trait BaseSpec extends AnyWordSpec with Matchers with OptionValues with Resource
 
   // Convenience to avoid having to wrap andThen() parameters in Future.successful
   implicit def liftFuture[A](v: A): Future[A] = Future.successful(v)
-  
+
 }

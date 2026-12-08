@@ -21,7 +21,8 @@ import play.api.libs.json.*
 
 class RTIISuccessResponse(val matchPattern: Int, val taxYears: Option[List[JsValue]])
 object RTIISuccessResponse {
-  implicit val format: OFormat[RTIISuccessResponse]                 =
+  implicit val format: OFormat[RTIISuccessResponse] =
     ((JsPath \ "matchPattern").format[Int] and
-      (JsPath \ "taxYears").formatNullable[List[JsValue]]) (RTIISuccessResponse.apply, rtii => (rtii.matchPattern, rtii.taxYears))
+      (JsPath \ "taxYears")
+        .formatNullable[List[JsValue]])(RTIISuccessResponse.apply, rtii => (rtii.matchPattern, rtii.taxYears))
 }

@@ -33,45 +33,69 @@ import scala.concurrent.{ExecutionContext, Future}
 
 @Singleton
 class RealTimeIncomeInformationController @Inject() (
-    rtiiService: RealTimeIncomeInformationService,
-    auth: AuthAction,
-    cc: ControllerComponents
+  rtiiService: RealTimeIncomeInformationService,
+  auth: AuthAction,
+  cc: ControllerComponents
 )(implicit
-    ec: ExecutionContext
+  ec: ExecutionContext
 ) extends BackendController(cc) {
 
   def retrieveRTII(correlationId: String): Action[JsValue] = auth.async(parse.json) { implicit request =>
-    if(correlationId.matches(correlationIdRegex)) {
+    if (correlationId.matches(correlationIdRegex)) {
       request.body.validate[RequestDetails] match {
         case JsSuccess(requestDetails, _) =>
           val validationErrors = rtiiService.validateRequestDetails(requestDetails)
           validationErrors match {
-            case Nil =>
+            case Nil               =>
               rtiiService.retrieveCitizenIncome(correlationId, requestDetails).map {
                 case Right(successResponse) => Ok(Json.toJson(successResponse))
-                case Left(e) => errorToResponse(e)
+                case Left(e)                => errorToResponse(e)
               }
             case List(singleError) => Future.successful(BadRequest(Json.toJson(singleError)))
-            case _ => Future.successful(BadRequest(Json.toJson(MultipleFailureResponse(validationErrors))))
+            case _                 => Future.successful(BadRequest(Json.toJson(MultipleFailureResponse(validationErrors))))
           }
-        case JsError(errors) =>  
-          Future.successful(BadRequest(toJson(invalidPayloadWithMsg("Invalid Payload. Invalid " + errors.map(_._1).mkString(", ").replace("/", "")))))
+        case JsError(errors)              =>
+          Future.successful(
+            BadRequest(
+              toJson(
+                invalidPayloadWithMsg("Invalid Payload. Invalid " + errors.map(_._1).mkString(", ").replace("/", ""))
+              )
+            )
+          )
       }
-    }
-    else {
-      Future.successful(BadRequest(toJson(ErrorResponse(INVALID_CORRELATION_ID, "Submission has not passed validation. Invalid header CorrelationId."))))
+    } else {
+      Future.successful(
+        BadRequest(
+          toJson(
+            ErrorResponse(INVALID_CORRELATION_ID, "Submission has not passed validation. Invalid header CorrelationId.")
+          )
+        )
+      )
     }
   }
 
   private def errorToResponse(error: UpstreamErrorResponse): Result =
     error match {
-      case UpstreamErrorResponse(message, NOT_FOUND, _, _) =>
-        if(message.contains(NOT_FOUND_NINO.toString))
-          NotFound(Json.toJson(ErrorResponse(NOT_FOUND_NINO, "The remote endpoint has indicated that the Nino cannot be found.")))
-        else
-          NotFound(Json.toJson(ErrorResponse(ErrorCode.NOT_FOUND, "The remote endpoint has indicated that there is no data for the Nino.")))
-      case UpstreamErrorResponse(_, SERVICE_UNAVAILABLE, _, _) => ServiceUnavailable(Json.toJson(serviceUnavailableError))
-      case UpstreamErrorResponse(_, TOO_MANY_REQUESTS, _, _)    => TooManyRequests
-      case _ => InternalServerError(Json.toJson(ErrorResponse(SERVER_ERROR, "Internal server error")))
+      case UpstreamErrorResponse(message, NOT_FOUND, _, _)     =>
+        if (message.contains(NOT_FOUND_NINO.toString)) {
+          NotFound(
+            Json.toJson(
+              ErrorResponse(NOT_FOUND_NINO, "The remote endpoint has indicated that the Nino cannot be found.")
+            )
+          )
+        } else {
+          NotFound(
+            Json.toJson(
+              ErrorResponse(
+                ErrorCode.NOT_FOUND,
+                "The remote endpoint has indicated that there is no data for the Nino."
+              )
+            )
+          )
+        }
+      case UpstreamErrorResponse(_, SERVICE_UNAVAILABLE, _, _) =>
+        ServiceUnavailable(Json.toJson(serviceUnavailableError))
+      case UpstreamErrorResponse(_, TOO_MANY_REQUESTS, _, _)   => TooManyRequests
+      case _                                                   => InternalServerError(Json.toJson(ErrorResponse(SERVER_ERROR, "Internal server error")))
     }
 }
