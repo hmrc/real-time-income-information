@@ -43,46 +43,27 @@ class RealTimeIncomeInformationController @Inject() (
 
   def retrieveRTII(correlationId: String): Action[JsValue] =
     auth.async(parse.json) { implicit request =>
-      if (correlationId.matches(correlationIdRegex))
-        request.body.validate[RequestDetails] match {
-          case JsSuccess(requestDetails, _) =>
-            val validationErrors = rtiiService.validateRequestDetails(requestDetails)
-            validationErrors match {
-              case Nil =>
-                rtiiService.retrieveCitizenIncome(correlationId, requestDetails).map {
-                  case Right(successResponse) =>
-                    val validatedResult: Option[Result] =
-                      extractAcceptHeaderService.extractValidVersion(request.headers.get("Accept")) match {
-                        case Some("2.0") => None
-                        case None        => Some(invalidNotAcceptable)
-                        case _           => validateV1(successResponse)
-                      }
-                    validatedResult.fold(Ok(Json.toJson(successResponse)))(identity)
-                  case Left(e) => errorToResponse(e)
-                }
-              case List(singleError) => Future.successful(BadRequest(Json.toJson(singleError)))
-              case _                 => Future.successful(BadRequest(Json.toJson(MultipleFailureResponse(validationErrors))))
-            }
-          case JsError(errors) =>
-            Future.successful(
-              BadRequest(
-                toJson(
-                  invalidPayloadWithMsg("Invalid Payload. Invalid " + errors.map(_._1).mkString(", ").replace("/", ""))
-                )
-              )
-            )
-        }
-      else
-        Future.successful(
-          BadRequest(
-            toJson(
-              ErrorResponse(
-                INVALID_CORRELATION_ID,
-                "Submission has not passed validation. Invalid header CorrelationId."
-              )
-            )
-          )
-        )
+      withAcceptVersion { acceptVersion =>
+        if (correlationId.matches(correlationIdRegex))
+          request.body.validate[RequestDetails] match {
+            case JsSuccess(requestDetails, _) =>
+              val validationErrors = rtiiService.validateRequestDetails(requestDetails)
+              validationErrors match {
+                case Nil =>
+                  rtiiService.retrieveCitizenIncome(correlationId, requestDetails).map {
+                    case Right(successResponse) =>
+                      withPostRetrievalValidation(acceptVersion, successResponse)(Ok(Json.toJson(successResponse)))
+                    case Left(e) => errorToResponse(e)
+                  }
+                case List(singleError) => Future.successful(BadRequest(Json.toJson(singleError)))
+                case _                 => Future.successful(BadRequest(Json.toJson(MultipleFailureResponse(validationErrors))))
+              }
+            case JsError(errors) =>
+              Future.successful(invalidPayload(errors))
+          }
+        else
+          Future.successful(invalidCorrelationId)
+      }
     }
 
   private def errorToResponse(error: UpstreamErrorResponse): Result =
@@ -109,22 +90,25 @@ class RealTimeIncomeInformationController @Inject() (
       case _                                                 => InternalServerError(Json.toJson(ErrorResponse(SERVER_ERROR, "Internal server error")))
     }
 
-  private def validateV1(successResponse: RTIISuccessResponse): Option[Result] = {
-    val isInvalidNiLetter = successResponse.taxYears
-      .getOrElse(Nil)
-      .exists(item => (item \ "niLetter").validate[String].asOpt.exists(_.length == 2))
-    if (isInvalidNiLetter)
-      Some(
-        BadRequest(
-          Json.obj(
-            "code"   -> "INVALID_VERSION",
-            "reason" -> "Please upgrade to version 2.0"
+  private def withPostRetrievalValidation(acceptVersion: String, successResponse: RTIISuccessResponse)(
+      block: => Result
+  ): Result =
+    acceptVersion match {
+      case "2.0" => block
+      case _ =>
+        val isInvalidNiLetter = successResponse.taxYears
+          .getOrElse(Nil)
+          .exists(item => (item \ "niLetter").validate[String].asOpt.exists(_.length == 2))
+        if (isInvalidNiLetter)
+          BadRequest(
+            Json.obj(
+              "code"   -> "INVALID_VERSION",
+              "reason" -> "Please upgrade to version 2.0"
+            )
           )
-        )
-      )
-    else
-      None
-  }
+        else
+          block
+    }
 
   private def invalidNotAcceptable: Result =
     NotAcceptable(
@@ -133,5 +117,32 @@ class RealTimeIncomeInformationController @Inject() (
         "reason" -> "The accept header is missing or invalid"
       )
     )
+
+  private def invalidCorrelationId: Result =
+    BadRequest(
+      toJson(
+        ErrorResponse(
+          INVALID_CORRELATION_ID,
+          "Submission has not passed validation. Invalid header CorrelationId."
+        )
+      )
+    )
+
+  private def invalidPayload(errors: collection.Seq[(JsPath, collection.Seq[JsonValidationError])]): Result =
+    BadRequest(
+      toJson(
+        invalidPayloadWithMsg(
+          "Invalid Payload. Invalid " + errors.map(_._1).mkString(", ").replace("/", "")
+        )
+      )
+    )
+
+  private def withAcceptVersion(block: String => Future[Result])(implicit
+      request: AuthenticatedRequest[JsValue]
+  ) =
+    extractAcceptHeaderService.extractValidVersion(request.headers.get("Accept")) match {
+      case None    => Future.successful(invalidNotAcceptable)
+      case Some(v) => block(v)
+    }
 
 }
