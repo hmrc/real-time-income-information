@@ -23,18 +23,17 @@ class ExtractAcceptHeaderService {
 
   private val defaultVersion = "1.0"
 
-  def extractValidVersion(acceptHeader: Option[String]): Option[String] = {
+  def extractValidVersion(acceptHeader: Option[String]): Option[String] =
     acceptHeader match {
-      case None => Some(defaultVersion)
+      case None     => Some(defaultVersion)
       case Some(ah) =>
         matchHeader(ah).map(_.group("version")) match {
-          case None => Some(defaultVersion)
-          case Some(v) if v.isEmpty => Some(defaultVersion)
-          case optVersion@Some(v) if validateVersion(v) => optVersion
-          case _ => None
+          case None                                       => Some(defaultVersion)
+          case Some(v) if v.isEmpty                       => Some(defaultVersion)
+          case optVersion @ Some(v) if validateVersion(v) => optVersion
+          case _                                          => None
         }
     }
-  }
 
   private val matchHeader: String => Option[Match] =
     new Regex("""^application/vnd[.]{1}hmrc[.]{1}([\d.]*)""", "version").findFirstMatchIn(_)

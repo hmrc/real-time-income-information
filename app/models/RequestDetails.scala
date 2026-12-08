@@ -19,17 +19,17 @@ package models
 import play.api.libs.json.{Json, OFormat}
 
 case class RequestDetails(
-    nino: String,
-    serviceName: String,
-    fromDate: String,
-    toDate: String,
-    surname: String,
-    firstName: Option[String],
-    middleName: Option[String],
-    gender: Option[String],
-    initials: Option[String],
-    dateOfBirth: Option[String],
-    filterFields: List[String]
+  nino: String,
+  serviceName: String,
+  fromDate: String,
+  toDate: String,
+  surname: String,
+  firstName: Option[String],
+  middleName: Option[String],
+  gender: Option[String],
+  initials: Option[String],
+  dateOfBirth: Option[String],
+  filterFields: List[String]
 )
 
 object RequestDetails {

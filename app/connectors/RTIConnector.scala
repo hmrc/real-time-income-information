@@ -34,34 +34,37 @@ import scala.concurrent.{ExecutionContext, Future}
 
 trait RTIConnector {
   def retrieveCitizenIncome(
-                             nino: String,
-                             matchingRequest: DownstreamRequest
-                           )(implicit
-                             hc: HeaderCarrier
-                           ): Future[Either[UpstreamErrorResponse, RTIISuccessResponse]]
+    nino: String,
+    matchingRequest: DownstreamRequest
+  )(implicit
+    hc: HeaderCarrier
+  ): Future[Either[UpstreamErrorResponse, RTIISuccessResponse]]
 }
 
-class CachingRTIConnector @Inject()(
-                                      @Named("default") underlying: RTIConnector,
-                                      cacheRepo: RTIICacheRepository
-                                    )(implicit
-                                      ec: ExecutionContext
-                                    ) extends RTIConnector {
-  override def retrieveCitizenIncome(nino: String, matchingRequest: DownstreamRequest)(implicit hc: HeaderCarrier): Future[Either[UpstreamErrorResponse, RTIISuccessResponse]] = {
-    val id = nino + matchingRequest.hashCode()
+class CachingRTIConnector @Inject() (
+  @Named("default") underlying: RTIConnector,
+  cacheRepo: RTIICacheRepository
+)(implicit
+  ec: ExecutionContext
+) extends RTIConnector {
+  override def retrieveCitizenIncome(nino: String, matchingRequest: DownstreamRequest)(implicit
+    hc: HeaderCarrier
+  ): Future[Either[UpstreamErrorResponse, RTIISuccessResponse]] = {
+    val id      = nino + matchingRequest.hashCode()
     val dataKey = DataKey[RTIISuccessResponse]("desResponse")
-    for{
+    for {
       repoData <- cacheRepo.get[RTIISuccessResponse](id)(dataKey)
       rtiiData <- repoData match {
-        case Some(data) => Future(Right[UpstreamErrorResponse, RTIISuccessResponse](data))
-        case None => for {
-          apiData <- underlying.retrieveCitizenIncome(nino, matchingRequest)
-          _ = apiData match {
-            case Right(data) => cacheRepo.put[RTIISuccessResponse](id)(dataKey, data)
-            case _ => identity
-          }
-        } yield apiData
-      }
+                    case Some(data) => Future(Right[UpstreamErrorResponse, RTIISuccessResponse](data))
+                    case None       =>
+                      for {
+                        apiData <- underlying.retrieveCitizenIncome(nino, matchingRequest)
+                        _        = apiData match {
+                                     case Right(data) => cacheRepo.put[RTIISuccessResponse](id)(dataKey, data)
+                                     case _           => identity
+                                   }
+                      } yield apiData
+                  }
     } yield rtiiData
 
   }
@@ -69,29 +72,29 @@ class CachingRTIConnector @Inject()(
 }
 
 @Singleton
-class DefaultRTIConnector @Inject()(
-                                      httpClient: HttpClientV2,
-                                      appConfig: ApplicationConfig,
-                                      httpClientResponse: HttpClientResponse
-                                    )(implicit
-                                      ec: ExecutionContext
-                                    ) extends RTIConnector {
+class DefaultRTIConnector @Inject() (
+  httpClient: HttpClientV2,
+  appConfig: ApplicationConfig,
+  httpClientResponse: HttpClientResponse
+)(implicit
+  ec: ExecutionContext
+) extends RTIConnector {
 
   private def buildHeaders(implicit hc: HeaderCarrier): Seq[(String, String)] =
     Seq(
-      "Environment" -> appConfig.environment,
-      HeaderNames.xSessionId -> hc.sessionId.fold("-")(_.value),
-      HeaderNames.xRequestId -> hc.requestId.fold("-")(_.value),
+      "Environment"             -> appConfig.environment,
+      HeaderNames.xSessionId    -> hc.sessionId.fold("-")(_.value),
+      HeaderNames.xRequestId    -> hc.requestId.fold("-")(_.value),
       HeaderNames.authorisation -> appConfig.authorization,
-      "CorrelationId" -> UUID.randomUUID().toString
+      "CorrelationId"           -> UUID.randomUUID().toString
     )
 
   def retrieveCitizenIncome(
-                             nino: String,
-                             matchingRequest: DownstreamRequest
-                           )(implicit
-                             hc: HeaderCarrier
-                           ): Future[Either[UpstreamErrorResponse, RTIISuccessResponse]] = {
+    nino: String,
+    matchingRequest: DownstreamRequest
+  )(implicit
+    hc: HeaderCarrier
+  ): Future[Either[UpstreamErrorResponse, RTIISuccessResponse]] =
     httpClientResponse.read(
       httpClient
         .post(url"${appConfig.hodUrl}/individuals/$nino/income")
@@ -100,5 +103,4 @@ class DefaultRTIConnector @Inject()(
         .transform(_.withRequestTimeout(Duration(appConfig.timeoutInSeconds, SECONDS)))
         .execute[Either[UpstreamErrorResponse, RTIISuccessResponse]]
     )
-  }
 }

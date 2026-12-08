@@ -33,11 +33,15 @@ import models.ErrorResponse.*
 import scala.concurrent.{ExecutionContext, Future}
 
 @ImplementedBy(classOf[AuthActionImpl])
-trait AuthAction extends ActionBuilder[AuthenticatedRequest, AnyContent] with ActionFunction[Request, AuthenticatedRequest]
+trait AuthAction
+    extends ActionBuilder[AuthenticatedRequest, AnyContent]
+    with ActionFunction[Request, AuthenticatedRequest]
 
-class AuthActionImpl @Inject()(override val authConnector: AuthConnector, val parser: BodyParsers.Default)
-                              (implicit val executionContext: ExecutionContext)
-  extends AuthAction with AuthorisedFunctions with Logging {
+class AuthActionImpl @Inject() (override val authConnector: AuthConnector, val parser: BodyParsers.Default)(implicit
+  val executionContext: ExecutionContext
+) extends AuthAction
+    with AuthorisedFunctions
+    with Logging {
 
   override def invokeBlock[A](request: Request[A], block: AuthenticatedRequest[A] => Future[Result]): Future[Result] = {
 
@@ -46,21 +50,28 @@ class AuthActionImpl @Inject()(override val authConnector: AuthConnector, val pa
     authorised(AuthProviders(PrivilegedApplication))
       .retrieve(Retrievals.allEnrolments) { enrolments =>
         block(AuthenticatedRequest(request, enrolments))
-    } recover {
+      } recover {
       case e: UnsupportedAuthProvider =>
-        //$COVERAGE-OFF$
+        // $COVERAGE-OFF$
         logger.warn(s"The request has not passed authentication: ${e.reason}")
-        //$COVERAGE-ON$
-        Forbidden(toJson(ErrorResponse(NON_PRIVILEGED_APPLICATION, "The remote endpoint has indicated the request has not passed authentication.")))
+        // $COVERAGE-ON$
+        Forbidden(
+          toJson(
+            ErrorResponse(
+              NON_PRIVILEGED_APPLICATION,
+              "The remote endpoint has indicated the request has not passed authentication."
+            )
+          )
+        )
       case e: AuthorisationException  =>
-        //$COVERAGE-OFF$
+        // $COVERAGE-OFF$
         logger.warn(s"Authorisation failed: ${e.reason}")
-        //$COVERAGE-ON$
+        // $COVERAGE-ON$
         Forbidden(toJson(ErrorResponse(NON_PRIVILEGED_APPLICATION, s"Authorisation failed: ${e.reason}")))
       case e: GatewayTimeoutException =>
-        //$COVERAGE-OFF$
+        // $COVERAGE-OFF$
         logger.error("Unexpected exception when authorising", e)
-        //$COVERAGE-ON$
+        // $COVERAGE-ON$
         InternalServerError(toJson(serviceUnavailableError))
     }
   }

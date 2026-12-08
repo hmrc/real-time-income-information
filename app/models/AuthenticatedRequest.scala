@@ -19,4 +19,5 @@ package models
 import play.api.mvc.{Request, WrappedRequest}
 import uk.gov.hmrc.auth.core.Enrolments
 
-final case class AuthenticatedRequest[A](request: Request[A], authEnrolments: Enrolments) extends WrappedRequest[A](request)
+final case class AuthenticatedRequest[A](request: Request[A], authEnrolments: Enrolments)
+    extends WrappedRequest[A](request)

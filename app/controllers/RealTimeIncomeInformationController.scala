@@ -33,12 +33,12 @@ import scala.concurrent.{ExecutionContext, Future}
 
 @Singleton
 class RealTimeIncomeInformationController @Inject() (
-    rtiiService: RealTimeIncomeInformationService,
-    auth: AuthAction,
-    cc: ControllerComponents,
-    extractAcceptHeaderService: ExtractAcceptHeaderService
+  rtiiService: RealTimeIncomeInformationService,
+  auth: AuthAction,
+  cc: ControllerComponents,
+  extractAcceptHeaderService: ExtractAcceptHeaderService
 )(implicit
-    ec: ExecutionContext
+  ec: ExecutionContext
 ) extends BackendController(cc) {
 
   def retrieveRTII(correlationId: String): Action[JsValue] =
@@ -49,16 +49,16 @@ class RealTimeIncomeInformationController @Inject() (
             case JsSuccess(requestDetails, _) =>
               val validationErrors = rtiiService.validateRequestDetails(requestDetails)
               validationErrors match {
-                case Nil =>
+                case Nil               =>
                   rtiiService.retrieveCitizenIncome(correlationId, requestDetails).map {
                     case Right(successResponse) =>
                       withPostRetrievalValidation(acceptVersion, successResponse)(Ok(Json.toJson(successResponse)))
-                    case Left(e) => errorToResponse(e)
+                    case Left(e)                => errorToResponse(e)
                   }
                 case List(singleError) => Future.successful(BadRequest(Json.toJson(singleError)))
                 case _                 => Future.successful(BadRequest(Json.toJson(MultipleFailureResponse(validationErrors))))
               }
-            case JsError(errors) =>
+            case JsError(errors)              =>
               Future.successful(invalidPayload(errors))
           }
         else
@@ -68,7 +68,7 @@ class RealTimeIncomeInformationController @Inject() (
 
   private def errorToResponse(error: UpstreamErrorResponse): Result =
     error match {
-      case UpstreamErrorResponse(message, NOT_FOUND, _, _) =>
+      case UpstreamErrorResponse(message, NOT_FOUND, _, _)     =>
         if (message.contains(NOT_FOUND_NINO.toString))
           NotFound(
             Json.toJson(
@@ -86,16 +86,16 @@ class RealTimeIncomeInformationController @Inject() (
           )
       case UpstreamErrorResponse(_, SERVICE_UNAVAILABLE, _, _) =>
         ServiceUnavailable(Json.toJson(serviceUnavailableError))
-      case UpstreamErrorResponse(_, TOO_MANY_REQUESTS, _, _) => TooManyRequests
-      case _                                                 => InternalServerError(Json.toJson(ErrorResponse(SERVER_ERROR, "Internal server error")))
+      case UpstreamErrorResponse(_, TOO_MANY_REQUESTS, _, _)   => TooManyRequests
+      case _                                                   => InternalServerError(Json.toJson(ErrorResponse(SERVER_ERROR, "Internal server error")))
     }
 
   private def withPostRetrievalValidation(acceptVersion: String, successResponse: RTIISuccessResponse)(
-      block: => Result
+    block: => Result
   ): Result =
     acceptVersion match {
       case "2.0" => block
-      case _ =>
+      case _     =>
         val isInvalidNiLetter = successResponse.taxYears
           .getOrElse(Nil)
           .exists(item => (item \ "niLetter").validate[String].asOpt.exists(_.length == 2))
@@ -138,7 +138,7 @@ class RealTimeIncomeInformationController @Inject() (
     )
 
   private def withAcceptVersion(block: String => Future[Result])(implicit
-      request: AuthenticatedRequest[JsValue]
+    request: AuthenticatedRequest[JsValue]
   ) =
     extractAcceptHeaderService.extractValidVersion(request.headers.get("Accept")) match {
       case None    => Future.successful(invalidNotAcceptable)

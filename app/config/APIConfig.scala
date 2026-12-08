@@ -21,8 +21,8 @@ import models.ApiScope
 import play.api.Configuration
 
 class APIConfig @Inject() (configuration: Configuration) {
-  val apiAccessType: String = configuration.get[String]("api.access")
-  val apiContext: String = configuration.get[String]("api.context")
+  val apiAccessType: String     = configuration.get[String]("api.access")
+  val apiContext: String        = configuration.get[String]("api.context")
   val serviceNames: Set[String] = configuration.get[Seq[String]]("api.serviceName").toSet
 
   private lazy val apiFields: Set[String] = Set(
@@ -111,15 +111,15 @@ class APIConfig @Inject() (configuration: Configuration) {
     "weeklyPeriodNumber"
   )
 
-  private lazy val limitedApiFields : Set[String] = Set("employmentEndDate", "payFrequency", "paymentDate", "taxablePayInPeriod")
+  private lazy val limitedApiFields: Set[String] =
+    Set("employmentEndDate", "payFrequency", "paymentDate", "taxablePayInPeriod")
 
   private lazy val apiScopes: List[ApiScope] = List(
     ApiScope("filter:real-time-income-information-full", apiFields),
     ApiScope("filter:real-time-income-information-sg", limitedApiFields),
     ApiScope("filter:real-time-income-information-csp", limitedApiFields)
   )
-  
 
   def findScope(scopeName: String): Option[ApiScope] = apiScopes.find(_.name == scopeName)
-  
+
 }

@@ -29,7 +29,7 @@ import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.{ExecutionContext, Future}
 
 class HttpClientResponseSpec
-  extends PlaySpec
+    extends PlaySpec
     with ScalaFutures
     with IntegrationPatience
     with RecoverMethods
@@ -47,9 +47,11 @@ class HttpClientResponseSpec
   }
 
   private def clientResponseLogger(
-                                    block: Future[Either[UpstreamErrorResponse, RTIISuccessResponse]] => Future[Either[UpstreamErrorResponse, RTIISuccessResponse]],
-                                    warnLevel: Set[Int]
-                                  ): Unit = {
+    block: Future[Either[UpstreamErrorResponse, RTIISuccessResponse]] => Future[
+      Either[UpstreamErrorResponse, RTIISuccessResponse]
+    ],
+    warnLevel: Set[Int]
+  ): Unit = {
 
     def testLogLevel(httpResponseCode: Int, logLevel: String): Unit =
       s"log message: $logLevel level only when response code is $httpResponseCode" in {

@@ -47,14 +47,15 @@ class AuthActionSpec extends BaseSpec with Injecting with GuiceOneAppPerSuite {
       .build()
 
   object Harness extends Results {
-    val authAction: AuthAction = inject[AuthAction]
+    val authAction: AuthAction     = inject[AuthAction]
     def test(): Action[AnyContent] = authAction(_ => Ok)
   }
 
   "AuthAction" must {
     "return None" when {
       "authenticated" in {
-        when(mockAuthConnector.authorise[Enrolments](any(), any())(using any(), any())).thenReturn(Future.successful(Enrolments(Set.empty)))
+        when(mockAuthConnector.authorise[Enrolments](any(), any())(using any(), any()))
+          .thenReturn(Future.successful(Enrolments(Set.empty)))
         val result = Harness.test()(FakeRequest())
         status(result) mustBe OK
       }
@@ -67,7 +68,12 @@ class AuthActionSpec extends BaseSpec with Injecting with GuiceOneAppPerSuite {
         val result = Harness.test()(FakeRequest())
 
         status(result) mustBe FORBIDDEN
-        contentAsJson(result) mustBe Json.toJson(ErrorResponse(NON_PRIVILEGED_APPLICATION, "The remote endpoint has indicated the request has not passed authentication."))
+        contentAsJson(result) mustBe Json.toJson(
+          ErrorResponse(
+            NON_PRIVILEGED_APPLICATION,
+            "The remote endpoint has indicated the request has not passed authentication."
+          )
+        )
       }
 
       "unexpected unauthenticated" in {
@@ -76,14 +82,18 @@ class AuthActionSpec extends BaseSpec with Injecting with GuiceOneAppPerSuite {
         val result = Harness.test()(FakeRequest())
 
         status(result) mustBe FORBIDDEN
-        contentAsJson(result) mustBe Json.toJson(ErrorResponse(NON_PRIVILEGED_APPLICATION, s"Authorisation failed: some error message"))
+        contentAsJson(result) mustBe Json.toJson(
+          ErrorResponse(NON_PRIVILEGED_APPLICATION, s"Authorisation failed: some error message")
+        )
       }
       "an AuthorisationException is thrown" in {
         when(mockAuthConnector.authorise[Unit](any(), any())(using any(), any()))
           .thenReturn(Future.failed(new InsufficientEnrolments))
         val result = Harness.test()(FakeRequest())
         status(result) mustBe FORBIDDEN
-        contentAsJson(result) mustBe Json.toJson(ErrorResponse(NON_PRIVILEGED_APPLICATION, s"Authorisation failed: Insufficient Enrolments"))
+        contentAsJson(result) mustBe Json.toJson(
+          ErrorResponse(NON_PRIVILEGED_APPLICATION, s"Authorisation failed: Insufficient Enrolments")
+        )
       }
     }
 

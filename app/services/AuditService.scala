@@ -28,14 +28,14 @@ import scala.concurrent.{ExecutionContext, Future}
 
 @Singleton
 class AuditService @Inject() (connector: AuditConnector, @Named("appName") appName: String)(implicit
-    ec: ExecutionContext
+  ec: ExecutionContext
 ) {
 
   def rtiiAudit(correlationId: String, body: RequestDetails)(implicit
-      hc: HeaderCarrier
+    hc: HeaderCarrier
   ): Future[AuditResult] = {
     val auditType = "ServiceRequestReceived"
-    val event = DataEvent(
+    val event     = DataEvent(
       auditSource = appName,
       auditType = auditType,
       tags = hc.toAuditTags(auditType, s"/individuals/$correlationId/income"),
