@@ -34,7 +34,7 @@ import play.api.libs.json.{JsObject, JsValue, Json}
 import play.api.mvc.Result
 import play.api.test.Helpers.*
 import play.api.test.{FakeHeaders, FakeRequest, Injecting}
-import services.RealTimeIncomeInformationService
+import services.{ExtractAcceptHeaderService, RealTimeIncomeInformationService}
 import testUtils.{BaseSpec, FakeAuthAction}
 import uk.gov.hmrc.http.UpstreamErrorResponse
 
@@ -46,16 +46,18 @@ class RealTimeIncomeInformationControllerSpec
     with Injecting
     with BeforeAndAfterEach {
 
-  val correlationId: String = generateUUId
-  val nino: String = generateNino
+  private val correlationId: String = generateUUId
+  private val nino: String = generateNino
 
-  val mockRtiiService: RealTimeIncomeInformationService = mock[RealTimeIncomeInformationService]
-  implicit val mat: Materializer = app.materializer
+  private val mockRtiiService: RealTimeIncomeInformationService = mock[RealTimeIncomeInformationService]
+  private val mockExtractAcceptHeaderService = mock[ExtractAcceptHeaderService]
+  private implicit val mat: Materializer = app.materializer
   override def fakeApplication(): Application =
     new GuiceApplicationBuilder()
       .overrides(
         bind[RealTimeIncomeInformationService].toInstance(mockRtiiService),
-        bind[AuthAction].to[FakeAuthAction]
+        bind[AuthAction].to[FakeAuthAction],
+        bind[ExtractAcceptHeaderService].toInstance(mockExtractAcceptHeaderService)
       ).configure(
       "api.serviceName" -> Seq("serviceName")
     )
@@ -65,9 +67,11 @@ class RealTimeIncomeInformationControllerSpec
   override def beforeEach(): Unit = {
     super.beforeEach()
     reset(mockRtiiService)
+    reset(mockExtractAcceptHeaderService)
+    when(mockExtractAcceptHeaderService.extractValidVersion(any())).thenReturn(Some("2.0"))
   }
 
-  def fakeRequest(jsonBody: JsValue): FakeRequest[JsValue] =
+  private def fakeRequest(jsonBody: JsValue): FakeRequest[JsValue] =
     FakeRequest(
       method = "POST",
       uri = "",
@@ -80,21 +84,7 @@ class RealTimeIncomeInformationControllerSpec
       body = jsonBody
     )
 
-  def fakeRequestV1(jsonBody: JsValue): FakeRequest[JsValue] =
-    FakeRequest(
-      method = "POST",
-      uri = "",
-      headers = FakeHeaders(
-        Seq(
-          "Content-type" -> "application/json",
-          "Accept" -> "application/vnd.hmrc.1.0+json"
-        )
-      ),
-      body = jsonBody
-    )
-    
-
-  val requestDetails: RequestDetails = exampleDwpRequest(nino).as[RequestDetails]
+  private val requestDetails: RequestDetails = exampleDwpRequest(nino).as[RequestDetails]
 
   "retrieveRTII" must {
     "return OK provided a valid request" when {
@@ -114,7 +104,8 @@ class RealTimeIncomeInformationControllerSpec
         contentAsJson(result) mustBe Json.toJson(expectedDesResponse)
       }
 
-      "Returns OK when the service returns a successfully filtered response for v1.0 but niLetter is not present" in {
+      "the service returns a successfully filtered response for v1.0 but niLetter is not present" in {
+        when(mockExtractAcceptHeaderService.extractValidVersion(any())).thenReturn(Some("1.0"))
         val values = Json.toJson(
           Map(
             "surname" -> "Surname",
@@ -127,10 +118,12 @@ class RealTimeIncomeInformationControllerSpec
           .thenReturn(List.empty)
         when(mockRtiiService.retrieveCitizenIncome(meq(correlationId),meq(requestDetails))(using any, any))
           .thenReturn(Future.successful(Right(expectedDesResponse)))
-        val result: Future[Result] = controller.retrieveRTII(correlationId)(fakeRequestV1(exampleDwpRequest(nino)))
+        val result: Future[Result] = controller.retrieveRTII(correlationId)(fakeRequest(exampleDwpRequest(nino)))
         status(result) mustBe OK
       }
-      "Returns OK when the service returns a successfully filtered response for v1.0 but niLetter is present and length 1" in {
+      
+      "the service returns a successfully filtered response for v1.0 but niLetter is present and length 1" in {
+        when(mockExtractAcceptHeaderService.extractValidVersion(any())).thenReturn(Some("1.0"))
         val values = Json.toJson(
           Map(
             "surname" -> "Surname",
@@ -143,7 +136,7 @@ class RealTimeIncomeInformationControllerSpec
           .thenReturn(List.empty)
         when(mockRtiiService.retrieveCitizenIncome(meq(correlationId),meq(requestDetails))(using any, any))
           .thenReturn(Future.successful(Right(expectedDesResponse)))
-        val result: Future[Result] = controller.retrieveRTII(correlationId)(fakeRequestV1(exampleDwpRequest(nino)))
+        val result: Future[Result] = controller.retrieveRTII(correlationId)(fakeRequest(exampleDwpRequest(nino)))
         status(result) mustBe OK
       }
     }
@@ -192,6 +185,7 @@ class RealTimeIncomeInformationControllerSpec
     }
 
     "Returns a BAD REQUEST when the service returns a successfully filtered response for v1.0 but niLetter is 2 chars" in {
+      when(mockExtractAcceptHeaderService.extractValidVersion(any())).thenReturn(Some("1.0"))
       val expectedDesResponse = RTIISuccessResponse(63, Some(List(Json.obj(
         "surname" -> "Surname",
         "nationalInsuranceNumber" -> nino,
@@ -203,12 +197,35 @@ class RealTimeIncomeInformationControllerSpec
       when(mockRtiiService.retrieveCitizenIncome(meq(correlationId),meq(requestDetails))(using any, any))
         .thenReturn(Future.successful(Right(expectedDesResponse)))
 
-      val result: Future[Result] = controller.retrieveRTII(correlationId)(fakeRequestV1(exampleDwpRequest(nino)))
+      val result: Future[Result] = controller.retrieveRTII(correlationId)(fakeRequest(exampleDwpRequest(nino)))
       status(result) mustBe BAD_REQUEST
 
       val expJson = Json.obj(
         "code" -> "INVALID_VERSION",
         "reason" -> "Please upgrade to version 2.0"
+      )
+
+      contentAsJson(result) mustBe expJson
+    }    
+    
+    "Returns a NOT ACCEPTABLE when invalid version in header" in {
+      when(mockExtractAcceptHeaderService.extractValidVersion(any())).thenReturn(None)
+      val expectedDesResponse = RTIISuccessResponse(63, Some(List(Json.obj(
+        "surname" -> "Surname",
+        "nationalInsuranceNumber" -> nino
+      ))))
+
+      when(mockRtiiService.validateRequestDetails(meq(requestDetails))(using any()))
+        .thenReturn(List.empty)
+      when(mockRtiiService.retrieveCitizenIncome(meq(correlationId),meq(requestDetails))(using any, any))
+        .thenReturn(Future.successful(Right(expectedDesResponse)))
+
+      val result: Future[Result] = controller.retrieveRTII(correlationId)(fakeRequest(exampleDwpRequest(nino)))
+      status(result) mustBe NOT_ACCEPTABLE
+
+      val expJson = Json.obj(
+        "code" -> "ACCEPT_HEADER_INVALID",
+        "reason" -> "The accept header is missing or invalid"
       )
 
       contentAsJson(result) mustBe expJson

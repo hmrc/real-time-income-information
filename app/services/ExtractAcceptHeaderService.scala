@@ -21,7 +21,7 @@ import scala.util.matching.Regex.Match
 
 class ExtractAcceptHeaderService {
 
-  def extractAndValidateVersion(acceptHeader: Option[String]): Option[String] =
+  def extractValidVersion(acceptHeader: Option[String]): Option[String] =
     acceptHeader.flatMap { ah =>
       matchHeader(ah).map(_.group("version")) match {
         case Some(v) if v.isEmpty                       => None

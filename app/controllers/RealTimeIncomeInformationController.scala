@@ -52,8 +52,9 @@ class RealTimeIncomeInformationController @Inject() (
                 rtiiService.retrieveCitizenIncome(correlationId, requestDetails).map {
                   case Right(successResponse) =>
                     val validatedResult: Option[Result] =
-                      extractAcceptHeaderService.extractAndValidateVersion(request.headers.get("Accept")) match {
+                      extractAcceptHeaderService.extractValidVersion(request.headers.get("Accept")) match {
                         case Some("2.0") => None
+                        case None        => Some(invalidNotAcceptable)
                         case _           => validateV1(successResponse)
                       }
                     validatedResult.fold(Ok(Json.toJson(successResponse)))(identity)
@@ -124,5 +125,13 @@ class RealTimeIncomeInformationController @Inject() (
     else
       None
   }
+
+  private def invalidNotAcceptable: Result =
+    NotAcceptable(
+      Json.obj(
+        "code"   -> "ACCEPT_HEADER_INVALID",
+        "reason" -> "The accept header is missing or invalid"
+      )
+    )
 
 }

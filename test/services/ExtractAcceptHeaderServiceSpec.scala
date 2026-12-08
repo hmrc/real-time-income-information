@@ -29,23 +29,23 @@ class ExtractAcceptHeaderServiceSpec extends BaseSpec with Injecting with GuiceO
 
   "ValidateAcceptHeaderAction" must {
     "return 1.0" in {
-      val result = extractAcceptHeaderService.extractAndValidateVersion(Some("application/vnd.hmrc.1.0+json"))
+      val result = extractAcceptHeaderService.extractValidVersion(Some("application/vnd.hmrc.1.0+json"))
       result mustBe Some("1.0")
     }
     "return None when no version present" in {
-      val result = extractAcceptHeaderService.extractAndValidateVersion(Some(""))
+      val result = extractAcceptHeaderService.extractValidVersion(Some(""))
       result mustBe None
     }
     "return 2.0" in {
-      val result = extractAcceptHeaderService.extractAndValidateVersion(Some("application/vnd.hmrc.2.0+json"))
+      val result = extractAcceptHeaderService.extractValidVersion(Some("application/vnd.hmrc.2.0+json"))
       result mustBe Some("2.0")
     }
     "return None when invalid version present" in {
-      val result = extractAcceptHeaderService.extractAndValidateVersion(Some("application/vnd.hmrc.3.0+json"))
+      val result = extractAcceptHeaderService.extractValidVersion(Some("application/vnd.hmrc.3.0+json"))
       result mustBe None
     }    
     "return None when invalidly formatted version present" in {
-      val result = extractAcceptHeaderService.extractAndValidateVersion(Some("application/vnd.hmrc.ab.5+json"))
+      val result = extractAcceptHeaderService.extractValidVersion(Some("application/vnd.hmrc.ab.5+json"))
       result mustBe None
     }
   }
