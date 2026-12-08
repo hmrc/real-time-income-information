@@ -24,12 +24,12 @@ import uk.gov.hmrc.mongo.{CurrentTimestampSupport, MongoComponent}
 
 import scala.concurrent.ExecutionContext
 
-class RTIICacheRepository  @Inject()(config: ApplicationConfig, mongoComponent: MongoComponent)(implicit
-                                                                                                ec: ExecutionContext
+class RTIICacheRepository @Inject() (config: ApplicationConfig, mongoComponent: MongoComponent)(implicit
+  ec: ExecutionContext
 ) extends MongoCacheRepository(
-  mongoComponent = mongoComponent,
-  collectionName = "des-cache",
-  ttl = config.cacheExpireAfter,
-  timestampSupport = new CurrentTimestampSupport(),
-  cacheIdType = SimpleCacheId
-)
+      mongoComponent = mongoComponent,
+      collectionName = "des-cache",
+      ttl = config.cacheExpireAfter,
+      timestampSupport = new CurrentTimestampSupport(),
+      cacheIdType = SimpleCacheId
+    )

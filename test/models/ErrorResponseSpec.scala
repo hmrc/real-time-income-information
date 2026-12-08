@@ -30,12 +30,12 @@ class ErrorResponseSpec extends BaseSpec {
     }
     "read a json with invalid ErrorCode as SERVER_ERROR" in {
       val errorResponse1 = Json.obj(
-          "code" -> "invalid",
-          "reason" -> "Anything"
+        "code"   -> "invalid",
+        "reason" -> "Anything"
       )
       val errorResponse2 = Json.obj(
-          "code" -> true,
-          "reason" -> "Something"
+        "code"   -> true,
+        "reason" -> "Something"
       )
       errorResponse1.as[ErrorResponse] mustBe ErrorResponse(SERVER_ERROR, "Anything")
       errorResponse2.as[ErrorResponse] mustBe ErrorResponse(SERVER_ERROR, "Something")

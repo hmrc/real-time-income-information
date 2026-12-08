@@ -55,7 +55,7 @@ class AuditServiceSpec extends BaseSpec with GuiceOneAppPerSuite with Injecting 
     "audit correlationID, serviceName and filterFields" in {
       val dataEventCaptor: ArgumentCaptor[DataEvent] = ArgumentCaptor.forClass(classOf[DataEvent])
       val correlationId                              = "correlationId"
-      val requestDetails = RequestDetails(
+      val requestDetails                             = RequestDetails(
         nino,
         "serviceName",
         "2016-12-31",
@@ -68,14 +68,14 @@ class AuditServiceSpec extends BaseSpec with GuiceOneAppPerSuite with Injecting 
         None,
         List("surname", "nationalInsuranceNumber")
       )
-      val auditPath = s"/individuals/$correlationId/income"
-      val auditType = "ServiceRequestReceived"
-      val auditData = Map(
+      val auditPath                                  = s"/individuals/$correlationId/income"
+      val auditType                                  = "ServiceRequestReceived"
+      val auditData                                  = Map(
         "correlationId" -> correlationId,
         "serviceName"   -> requestDetails.serviceName,
         "filterFields"  -> requestDetails.filterFields.toString()
       )
-      val expectedDataEvent = DataEvent(
+      val expectedDataEvent                          = DataEvent(
         auditSource = appName,
         auditType = auditType,
         eventId = "eventId",

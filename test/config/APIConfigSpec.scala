@@ -19,12 +19,11 @@ package config
 import play.api.Configuration
 import testUtils.BaseSpec
 
-
 class APIConfigSpec extends BaseSpec {
 
   val filterFullAccessScope = "filter:real-time-income-information-full"
-  val filterSgAccessScope = "filter:real-time-income-information-sg"
-  val filterCspAccessScope = "filter:real-time-income-information-csp"
+  val filterSgAccessScope   = "filter:real-time-income-information-sg"
+  val filterCspAccessScope  = "filter:real-time-income-information-csp"
 
   private lazy val fullScope: Set[String] = Set(
     "annualAmountOfOccupationalPension",
@@ -112,13 +111,26 @@ class APIConfigSpec extends BaseSpec {
     "weeklyPeriodNumber"
   )
 
-  private lazy val limitedScopeFields : Set[String] = Set("employmentEndDate", "payFrequency", "paymentDate", "taxablePayInPeriod")
+  private lazy val limitedScopeFields: Set[String] =
+    Set("employmentEndDate", "payFrequency", "paymentDate", "taxablePayInPeriod")
 
-  val apiConfig:APIConfig = new APIConfig(Configuration(
-    "api.access" -> "INTERNAL",
-    "api.context" -> "real-time-income-information",
-    "api.serviceName" -> Seq("searchlight", "cmg2012", "carers-digital", "kickstart", "scotgov-jsp", "maternity-allowance", "pension-credit", "scotgov-csp", "vep")
-  ))
+  val apiConfig: APIConfig = new APIConfig(
+    Configuration(
+      "api.access"      -> "INTERNAL",
+      "api.context"     -> "real-time-income-information",
+      "api.serviceName" -> Seq(
+        "searchlight",
+        "cmg2012",
+        "carers-digital",
+        "kickstart",
+        "scotgov-jsp",
+        "maternity-allowance",
+        "pension-credit",
+        "scotgov-csp",
+        "vep"
+      )
+    )
+  )
 
   "APIConfig" must {
     "return scope" when {
@@ -129,12 +141,12 @@ class APIConfigSpec extends BaseSpec {
       }
       "findScope with sg filters" in {
         val result = apiConfig.findScope(filterSgAccessScope).get
-        result.name  mustBe filterSgAccessScope
+        result.name mustBe filterSgAccessScope
         result.fields must contain theSameElementsAs limitedScopeFields
       }
       "findScope with csp filters" in {
         val result = apiConfig.findScope(filterCspAccessScope).get
-        result.name  mustBe filterCspAccessScope
+        result.name mustBe filterCspAccessScope
         result.fields must contain theSameElementsAs limitedScopeFields
       }
     }

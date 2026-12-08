@@ -19,14 +19,16 @@ package models
 import play.api.libs.json.*
 
 enum ErrorCode {
-  case INVALID_CORRELATION_ID, INVALID_PAYLOAD, INVALID_DATE_RANGE, INVALID_DATES_EQUAL, NON_PRIVILEGED_APPLICATION, NOT_FOUND_NINO, NOT_FOUND, SERVER_ERROR, SERVICE_UNAVAILABLE
+  case INVALID_CORRELATION_ID, INVALID_PAYLOAD, INVALID_DATE_RANGE, INVALID_DATES_EQUAL, NON_PRIVILEGED_APPLICATION,
+    NOT_FOUND_NINO, NOT_FOUND, SERVER_ERROR, SERVICE_UNAVAILABLE
 }
 
 object ErrorCode {
   implicit val errorCodeFormat: Format[ErrorCode] = Format(
-    Reads{
-      case JsString(value) => ErrorCode.values.find(_.toString == value).map(JsSuccess(_)).getOrElse(JsSuccess(SERVER_ERROR))
-      case _ => JsSuccess(SERVER_ERROR)
+    Reads {
+      case JsString(value) =>
+        ErrorCode.values.find(_.toString == value).map(JsSuccess(_)).getOrElse(JsSuccess(SERVER_ERROR))
+      case _               => JsSuccess(SERVER_ERROR)
     },
     Writes(errorCode => JsString(errorCode.toString))
   )
